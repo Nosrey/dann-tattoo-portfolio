@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="800" height="1000" role="img" aria-label="DAGGER & PETALS">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#1f1718"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#g)"/>
+  <rect x="18" y="18" width="364" height="464" rx="14" fill="none" stroke="#e3d3bc" stroke-opacity="0.16" stroke-width="1"/>
+  <text x="34" y="46" fill="#e3d3bc" fill-opacity="0.55" font-family="Georgia, serif" font-size="11" letter-spacing="3">@DANNHOURGLASS</text>
+  <text x="366" y="46" text-anchor="end" fill="#e3d3bc" fill-opacity="0.45" font-family="sans-serif" font-size="10" letter-spacing="2">06</text>
+  
+      <path d="M200 104 L214 294 L200 396 L186 294 Z" stroke="#e3d3bc" stroke-width="1.4" fill="#e3d3bc" fill-opacity="0.14"/>
+      <line x1="200" y1="104" x2="200" y2="396" stroke="#e3d3bc" stroke-opacity="0.45" stroke-width="1"/>
+      <path d="M148 188 Q200 202 252 188" stroke="#e3d3bc" stroke-width="2" fill="none"/>
+      <rect x="193" y="130" width="14" height="58" rx="6" stroke="#e3d3bc" stroke-width="1.4" fill="#e3d3bc" fill-opacity="0.22"/>
+      <circle cx="200" cy="118" r="10" stroke="#e3d3bc" stroke-width="1.4" fill="none"/>
+      <circle cx="200" cy="260" r="34" stroke="#e3d3bc" stroke-width="1.2" fill="#09090b" fill-opacity="0.72"/>
+      <circle cx="200" cy="260" r="20" stroke="#e3d3bc" stroke-width="1.2" fill="#e3d3bc" fill-opacity="0.15"/>
+      <circle cx="200" cy="260" r="7" fill="#e3d3bc" fill-opacity="0.6"/>
+    
+  <line x1="34" y1="436" x2="366" y2="436" stroke="#e3d3bc" stroke-opacity="0.16" stroke-width="1"/>
+  <text x="34" y="460" fill="#e3d3bc" fill-opacity="0.72" font-family="sans-serif" font-size="10" letter-spacing="2.5">DAGGER & PETALS</text>
+  <text x="366" y="460" text-anchor="end" fill="#e3d3bc" fill-opacity="0.45" font-family="sans-serif" font-size="9" letter-spacing="1.5">PREVIEW</text>
+</svg>

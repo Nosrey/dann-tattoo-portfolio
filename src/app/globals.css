@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #09090b;
+  --bg-surface: #111115;
+  --bg-elevated: #18181d;
+  --border-subtle: rgba(245, 243, 239, 0.09);
+  --border-strong: rgba(245, 243, 239, 0.18);
+  --ink-primary: #f5f3ef;
+  --ink-secondary: #a8a6a1;
+  --ink-muted: #71706c;
+  --accent-champagne: #d6c5ad;
+  --accent-champagne-hover: #e5d8c5;
+}
+
+@theme inline {
+  --color-obsidian: var(--bg-obsidian);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-champagne: var(--accent-champagne);
+  --color-champagne-hover: var(--accent-champagne-hover);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    background-color: var(--bg-obsidian);
+    color: var(--ink-primary);
+  }
+
+  body {
+    background-color: var(--bg-obsidian);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(214, 197, 173, 0.28);
+    color: var(--ink-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-champagne);
+    outline-offset: 2px;
+  }
+}
+
+.section-shell {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .section-shell {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section-shell {
+    padding-inline: 3rem;
+  }
+}

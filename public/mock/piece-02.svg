@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="800" height="1000" role="img" aria-label="HOURGLASS · BLACKWORK">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#18181f"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="500" fill="url(#g)"/>
+  <rect x="18" y="18" width="364" height="464" rx="14" fill="none" stroke="#e2d4be" stroke-opacity="0.16" stroke-width="1"/>
+  <text x="34" y="46" fill="#e2d4be" fill-opacity="0.55" font-family="Georgia, serif" font-size="11" letter-spacing="3">@DANNHOURGLASS</text>
+  <text x="366" y="46" text-anchor="end" fill="#e2d4be" fill-opacity="0.45" font-family="sans-serif" font-size="10" letter-spacing="2">02</text>
+  
+      <circle cx="200" cy="250" r="115" stroke="#e2d4be" stroke-opacity="0.2" stroke-width="1" fill="none"/>
+      <line x1="138" y1="138" x2="262" y2="138" stroke="#e2d4be" stroke-width="2"/>
+      <line x1="138" y1="362" x2="262" y2="362" stroke="#e2d4be" stroke-width="2"/>
+      <path d="M150 138 C150 202 188 228 197 250 C188 272 150 298 150 362" stroke="#e2d4be" stroke-width="1.5" fill="none"/>
+      <path d="M250 138 C250 202 212 228 203 250 C212 272 250 298 250 362" stroke="#e2d4be" stroke-width="1.5" fill="none"/>
+      <path d="M168 188 Q200 198 232 188 C224 214 210 232 200 244 C190 232 176 214 168 188 Z" fill="#e2d4be" fill-opacity="0.22"/>
+      <path d="M160 362 C170 326 186 308 200 302 C214 308 230 326 240 362 Z" fill="#e2d4be" fill-opacity="0.32"/>
+      <line x1="200" y1="252" x2="200" y2="296" stroke="#e2d4be" stroke-dasharray="2 4" stroke-width="1.4"/>
+    
+  <line x1="34" y1="436" x2="366" y2="436" stroke="#e2d4be" stroke-opacity="0.16" stroke-width="1"/>
+  <text x="34" y="460" fill="#e2d4be" fill-opacity="0.72" font-family="sans-serif" font-size="10" letter-spacing="2.5">HOURGLASS · BLACKWORK</text>
+  <text x="366" y="460" text-anchor="end" fill="#e2d4be" fill-opacity="0.45" font-family="sans-serif" font-size="9" letter-spacing="1.5">PREVIEW</text>
+</svg>
