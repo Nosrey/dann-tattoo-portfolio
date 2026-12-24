@@ -49,10 +49,10 @@ export const siteConfig: SiteConfig = {
   gallery: {
     initialVisibleCount: 12,
     loadMoreStep: 12,
-    // Sincronización en caché cada 3 horas (rango recomendado en alcance: 1 a 6 h)
-    revalidateSeconds: 10800,
-    // [Pendiente] Definir si se filtrará por un #hashtag técnico (ej. "portfolio") o null para feed completo
-    filterHashtag: null,
+    // Sincronización en caché cada 1 hora (renueva URLs firmadas de Meta antes de que expiren)
+    revalidateSeconds: 3600,
+    // Mostrar únicamente publicaciones etiquetadas con #job
+    filterHashtag: "job",
     includeReels: true,
     includeCarousels: true,
   },

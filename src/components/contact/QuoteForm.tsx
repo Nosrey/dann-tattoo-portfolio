@@ -20,6 +20,7 @@ const PLACEMENT_SUGGESTIONS = [
 ];
 
 const SIZE_SUGGESTIONS = [
+  "Mini (3–4 cm)",
   "Pequeño (5–8 cm)",
   "Mediano (10–15 cm)",
   "Grande (+18 cm)",
@@ -53,7 +54,7 @@ export function QuoteForm() {
       return false;
     }
     if (!form.idea.trim()) {
-      setError("Cuéntanos brevemente tu idea o referencia del tatuaje.");
+      setError("Describe brevemente el diseño o elemento que quieres tatuarte.");
       return false;
     }
     if (!form.placement.trim()) {
@@ -146,7 +147,7 @@ export function QuoteForm() {
             name="idea"
             rows={3}
             required
-            placeholder="Describe el diseño, elementos o significado que tienes en mente..."
+            placeholder="Describe el diseño o elemento que quieres tatuarte (ej. flor, personaje, frase, animal)..."
             value={form.idea}
             onChange={(e) => updateField("idea", e.target.value)}
             className="mt-2 w-full resize-y rounded-xl border border-line-strong bg-obsidian px-4 py-3 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-champagne focus:outline-none"

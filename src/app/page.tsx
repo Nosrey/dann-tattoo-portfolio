@@ -5,8 +5,9 @@ import { PortfolioGallery } from "@/components/gallery/PortfolioGallery";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { getInstagramFeed } from "@/lib/instagram/provider";
 
-// Revalidación periódica en caché (3 horas — dentro del rango de 1 a 6 h del alcance)
-export const revalidate = 10800;
+// Render dinámico respaldado por caché interno de 1 h + verificación de firma `oe=` en Meta
+// para evitar servir HTML viejo con URLs de Instagram caducadas (HTTP 403).
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const feed = await getInstagramFeed();

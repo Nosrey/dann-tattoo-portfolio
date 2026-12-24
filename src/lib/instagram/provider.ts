@@ -1,12 +1,23 @@
 import { siteConfig } from "@/config/site";
 import type { InstagramFeedResult, PortfolioPost } from "@/types/portfolio";
 import { MOCK_INSTAGRAM_POSTS } from "@/lib/instagram/mock-data";
-import { fetchMetaInstagramMedia } from "@/lib/instagram/meta-client";
+import {
+  fetchMetaInstagramMedia,
+  hasExpiredMetaUrls,
+} from "@/lib/instagram/meta-client";
 import {
   getActiveAccessToken,
   getBackupFeed,
   saveBackupFeed,
 } from "@/lib/instagram/token-store";
+
+interface MemoryFeedCache {
+  posts: PortfolioPost[];
+  fetchedAtMs: number;
+  lastSyncedAt: string;
+}
+
+let memoryFeedCache: MemoryFeedCache | null = null;
 
 export function extractHashtags(caption: string): string[] {
   const matches = caption.match(/#([\p{L}\p{N}_]+)/gu);
@@ -18,7 +29,8 @@ export function extractHashtags(caption: string): string[] {
 
 export function applyGalleryFilters(posts: PortfolioPost[]): PortfolioPost[] {
   const { filterHashtag, includeReels, includeCarousels } = siteConfig.gallery;
-  const normalizedFilterTag = filterHashtag?.replace(/^#/, "").toLowerCase() ?? null;
+  const normalizedFilterTag =
+    filterHashtag?.replace(/^#/, "").toLowerCase() ?? null;
 
   return posts
     .filter((post) => {
@@ -27,7 +39,9 @@ export function applyGalleryFilters(posts: PortfolioPost[]): PortfolioPost[] {
 
       if (normalizedFilterTag) {
         const tags =
-          post.hashtags.length > 0 ? post.hashtags : extractHashtags(post.caption);
+          post.hashtags.length > 0
+            ? post.hashtags
+            : extractHashtags(post.caption);
         if (!tags.includes(normalizedFilterTag)) return false;
       }
 
@@ -38,9 +52,10 @@ export function applyGalleryFilters(posts: PortfolioPost[]): PortfolioPost[] {
 
 /**
  * Capa única de obtención del portafolio de Instagram.
- * - Si INSTAGRAM_PROVIDER="meta" y hay token configurado: consulta la API oficial
- *   con caché ISR cada 3 h y respaldo automático en caso de error de Meta.
- * - En caso contrario: sirve los datos de demostración locales para desarrollo/revisión.
+ * Garantiza que nunca se sirvan URLs firmadas de Meta expiradas (`oe=` vencido):
+ * - Usa caché en memoria y Next Data Cache durante `revalidateSeconds` (1 h) mientras las URLs sigan vigentes.
+ * - Si el caché venció o las firmas `oe=` están por caducar, consulta Meta en vivo con `no-store`.
+ * - Si Meta falla temporalmente, degrada de forma segura al respaldo guardado.
  */
 export async function getInstagramFeed(options?: {
   bypassCache?: boolean;
@@ -49,28 +64,55 @@ export async function getInstagramFeed(options?: {
     process.env.INSTAGRAM_PROVIDER ?? "mock"
   ).toLowerCase();
   const accessToken = await getActiveAccessToken();
+  const ttlMs = siteConfig.gallery.revalidateSeconds * 1000;
 
   if (configuredProvider === "meta" && accessToken) {
+    // 1. Caché rápido en memoria si no se forzó bypass, no superó el TTL y las firmas `oe=` siguen vigentes
+    if (
+      !options?.bypassCache &&
+      memoryFeedCache &&
+      Date.now() - memoryFeedCache.fetchedAtMs < ttlMs &&
+      !hasExpiredMetaUrls(memoryFeedCache.posts)
+    ) {
+      return {
+        posts: applyGalleryFilters(memoryFeedCache.posts),
+        source: "meta",
+        lastSyncedAt: memoryFeedCache.lastSyncedAt,
+      };
+    }
+
     try {
-      const metaPosts = await fetchMetaInstagramMedia(accessToken, {
+      let metaPosts = await fetchMetaInstagramMedia(accessToken, {
         bypassCache: options?.bypassCache,
       });
-      const filteredPosts = applyGalleryFilters(metaPosts);
 
-      // Guardar copia de seguridad por si Meta presenta caídas temporales
-      void saveBackupFeed(filteredPosts);
+      // Si Next Data Cache devolvió URLs stale cuya firma `oe=` ya expiró, refrescar en vivo sin caché
+      if (!options?.bypassCache && hasExpiredMetaUrls(metaPosts)) {
+        metaPosts = await fetchMetaInstagramMedia(accessToken, {
+          bypassCache: true,
+        });
+      }
+
+      const nowIso = new Date().toISOString();
+      memoryFeedCache = {
+        posts: metaPosts,
+        fetchedAtMs: Date.now(),
+        lastSyncedAt: nowIso,
+      };
+
+      const filteredPosts = applyGalleryFilters(metaPosts);
+      void saveBackupFeed(metaPosts);
 
       return {
         posts: filteredPosts,
         source: "meta",
-        lastSyncedAt: new Date().toISOString(),
+        lastSyncedAt: nowIso,
       };
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Error consultando Meta API";
       console.error("[Instagram Meta Provider]", message);
 
-      // Intentar servir la última copia válida en caché antes de degradar
       const backup = await getBackupFeed();
       if (backup && backup.posts.length > 0) {
         return {

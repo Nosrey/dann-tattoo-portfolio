@@ -11,7 +11,7 @@ export const MOCK_INSTAGRAM_POSTS: PortfolioPost[] = [
     caption:
       "Rama botánica en trazo fine line sobre antebrazo. Diseño personalizado creado en sesión única en Tapachula. #fineline #botanico #tapachula #tattoo",
     timestamp: "2026-12-14T18:30:00.000Z",
-    hashtags: ["fineline", "botanico", "tapachula", "tattoo"],
+    hashtags: ["job", "fineline", "botanico", "tapachula", "tattoo"],
   },
   {
     id: "mock-02",

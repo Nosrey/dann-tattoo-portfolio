@@ -1,5 +1,9 @@
 import { siteConfig } from "@/config/site";
-import type { InstagramMediaChild, MediaType, PortfolioPost } from "@/types/portfolio";
+import type {
+  InstagramMediaChild,
+  MediaType,
+  PortfolioPost,
+} from "@/types/portfolio";
 
 export type MetaApiMode = "instagram_login" | "facebook_graph";
 
@@ -25,6 +29,9 @@ interface MetaMediaItem {
 
 interface MetaMediaResponse {
   data?: MetaMediaItem[];
+  paging?: {
+    next?: string;
+  };
   error?: {
     message?: string;
     type?: string;
@@ -57,11 +64,53 @@ function extractHashtagsFromCaption(caption: string): string[] {
   return Array.from(new Set(matches.map((tag) => tag.slice(1).toLowerCase())));
 }
 
-function normalizeMetaItem(item: MetaMediaItem): PortfolioPost | null {
-  const displayMediaUrl = item.media_url || item.thumbnail_url;
-  if (!displayMediaUrl) return null;
+function isVideoAssetUrl(url?: string): boolean {
+  if (!url) return false;
+  const lower = url.toLowerCase();
+  return lower.includes(".mp4") || lower.includes(".mov") || lower.includes(".webm");
+}
 
-  const caption = item.caption ?? "";
+/**
+ * Extrae el timestamp de expiración (`oe=<hex>`) de las URLs firmadas del CDN de Meta.
+ * Devuelve null si la URL no contiene firma `oe`.
+ */
+export function getMetaUrlExpiryMs(url?: string): number | null {
+  if (!url || !url.startsWith("http")) return null;
+  try {
+    const parsed = new URL(url);
+    const oeHex = parsed.searchParams.get("oe");
+    if (!oeHex || !/^[0-9a-f]+$/i.test(oeHex)) return null;
+    const epochSeconds = Number.parseInt(oeHex, 16);
+    if (!Number.isFinite(epochSeconds)) return null;
+    return epochSeconds * 1000;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Comprueba si alguna URL firmada del feed ya caducó o está a menos de `bufferMs` de caducar.
+ */
+export function hasExpiredMetaUrls(
+  posts: PortfolioPost[],
+  bufferMs = 20 * 60 * 1000
+): boolean {
+  const threshold = Date.now() + bufferMs;
+
+  for (const post of posts) {
+    const candidateUrls = [post.thumbnailUrl, post.mediaUrl];
+    for (const url of candidateUrls) {
+      const expiry = getMetaUrlExpiryMs(url);
+      if (expiry !== null && expiry <= threshold) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+function normalizeMetaItem(item: MetaMediaItem): PortfolioPost | null {
   const children: InstagramMediaChild[] | undefined =
     item.media_type === "CAROUSEL_ALBUM" && item.children?.data?.length
       ? item.children.data
@@ -74,11 +123,29 @@ function normalizeMetaItem(item: MetaMediaItem): PortfolioPost | null {
           }))
       : undefined;
 
+  // Asegurar que la miniatura de portada nunca sea un .mp4 directo
+  let safeCoverThumb = item.thumbnail_url;
+  if (!safeCoverThumb && item.media_type === "CAROUSEL_ALBUM" && children?.length) {
+    const firstImageChild = children.find(
+      (c) => c.mediaType === "IMAGE" && !isVideoAssetUrl(c.mediaUrl)
+    );
+    const firstThumbChild = children.find((c) => Boolean(c.thumbnailUrl));
+    if (isVideoAssetUrl(item.media_url)) {
+      safeCoverThumb =
+        firstImageChild?.mediaUrl || firstThumbChild?.thumbnailUrl;
+    }
+  }
+
+  const displayMediaUrl = item.media_url || safeCoverThumb;
+  if (!displayMediaUrl) return null;
+
+  const caption = item.caption ?? "";
+
   return {
     id: item.id,
     mediaType: item.media_type,
     mediaUrl: displayMediaUrl,
-    thumbnailUrl: item.thumbnail_url,
+    thumbnailUrl: safeCoverThumb,
     permalink: item.permalink,
     caption,
     timestamp: item.timestamp,
@@ -89,14 +156,15 @@ function normalizeMetaItem(item: MetaMediaItem): PortfolioPost | null {
 
 /**
  * Consulta la API oficial de Meta (Instagram API con Instagram Login o Facebook Graph API)
- * usando el caché integrado de Next.js con revalidación periódica (1–6 horas).
+ * paginando hasta `maxPages` para no perder publicaciones etiquetadas con `#job`.
  */
 export async function fetchMetaInstagramMedia(
   accessToken: string,
-  options?: { bypassCache?: boolean; limit?: number }
+  options?: { bypassCache?: boolean; limit?: number; maxPages?: number }
 ): Promise<PortfolioPost[]> {
   const apiMode = getMetaApiMode();
-  const limit = options?.limit ?? 50;
+  const limit = options?.limit ?? 100;
+  const maxPages = options?.maxPages ?? 4;
   const fields =
     "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{id,media_type,media_url,thumbnail_url}";
 
@@ -113,10 +181,10 @@ export async function fetchMetaInstagramMedia(
     endpoint = `https://graph.instagram.com/${META_GRAPH_VERSION}/me/media`;
   }
 
-  const url = new URL(endpoint);
-  url.searchParams.set("fields", fields);
-  url.searchParams.set("limit", String(limit));
-  url.searchParams.set("access_token", accessToken);
+  const initialUrl = new URL(endpoint);
+  initialUrl.searchParams.set("fields", fields);
+  initialUrl.searchParams.set("limit", String(limit));
+  initialUrl.searchParams.set("access_token", accessToken);
 
   const fetchOptions: RequestInit & {
     next?: { revalidate?: number; tags?: string[] };
@@ -129,17 +197,30 @@ export async function fetchMetaInstagramMedia(
         },
       };
 
-  const response = await fetch(url.toString(), fetchOptions);
-  const payload = (await response.json()) as MetaMediaResponse;
+  const collected: MetaMediaItem[] = [];
+  let nextUrl: string | null = initialUrl.toString();
+  let pageCount = 0;
 
-  if (!response.ok || payload.error) {
-    const errorMessage =
-      payload.error?.message || `Meta API respondió con HTTP ${response.status}`;
-    throw new Error(errorMessage);
+  while (nextUrl && pageCount < maxPages) {
+    const response = await fetch(nextUrl, fetchOptions);
+    const payload = (await response.json()) as MetaMediaResponse;
+
+    if (!response.ok || payload.error) {
+      const errorMessage =
+        payload.error?.message ||
+        `Meta API respondió con HTTP ${response.status}`;
+      throw new Error(errorMessage);
+    }
+
+    if (payload.data?.length) {
+      collected.push(...payload.data);
+    }
+
+    nextUrl = payload.paging?.next ?? null;
+    pageCount += 1;
   }
 
-  const rawItems = payload.data ?? [];
-  return rawItems
+  return collected
     .map(normalizeMetaItem)
     .filter((post): post is PortfolioPost => post !== null)
     .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
@@ -147,8 +228,6 @@ export async function fetchMetaInstagramMedia(
 
 /**
  * Renueva el token de larga duración (60 días) antes de que expire.
- * - Modo instagram_login: usa graph.instagram.com/refresh_access_token
- * - Modo facebook_graph: usa graph.facebook.com/v22.0/oauth/access_token (requiere META_APP_ID y META_APP_SECRET)
  */
 export async function refreshMetaAccessToken(currentToken: string): Promise<{
   accessToken: string;
@@ -194,7 +273,6 @@ export async function refreshMetaAccessToken(currentToken: string): Promise<{
 
   return {
     accessToken: payload.access_token,
-    // Meta devuelve ~5184000 segundos (60 días)
     expiresIn: payload.expires_in ?? 5184000,
   };
 }

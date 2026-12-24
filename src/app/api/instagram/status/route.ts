@@ -22,6 +22,7 @@ export async function GET() {
     hasCronSecret: Boolean(process.env.CRON_SECRET?.trim()),
     persistenceMode: getPersistenceMode(),
     revalidateSeconds: siteConfig.gallery.revalidateSeconds,
+    filterHashtag: siteConfig.gallery.filterHashtag,
     postsCount: feed.posts.length,
     lastSyncedAt: feed.lastSyncedAt,
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowUpRight, Layers, Play, Plus } from "lucide-react";
 import { InstagramIcon } from "@/components/icons/BrandIcons";
@@ -31,19 +31,45 @@ function cleanPreviewCaption(caption: string): string {
 
 export function PortfolioGallery({ posts, source }: PortfolioGalleryProps) {
   const { artist, gallery } = siteConfig;
+  const [livePosts, setLivePosts] = useState<PortfolioPost[]>(posts);
   const [activeFilter, setActiveFilter] = useState<FilterOption>("ALL");
   const [visibleCount, setVisibleCount] = useState(gallery.initialVisibleCount);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const hasAttemptedRefreshRef = useRef(false);
+
+  useEffect(() => {
+    setLivePosts(posts);
+  }, [posts]);
+
+  const handleImageError = useCallback(async () => {
+    if (hasAttemptedRefreshRef.current || source !== "meta") return;
+    hasAttemptedRefreshRef.current = true;
+    try {
+      const response = await fetch("/api/instagram/feed?fresh=1", {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const data = (await response.json()) as {
+        ok?: boolean;
+        posts?: PortfolioPost[];
+      };
+      if (data.ok && Array.isArray(data.posts) && data.posts.length > 0) {
+        setLivePosts(data.posts);
+      }
+    } catch {
+      // Silencioso: evita romper la interfaz si hay error de red temporal
+    }
+  }, [source]);
 
   const availableFilters = useMemo(() => {
     const counts: Record<FilterOption, number> = {
-      ALL: posts.length,
+      ALL: livePosts.length,
       IMAGE: 0,
       CAROUSEL_ALBUM: 0,
       VIDEO: 0,
     };
 
-    for (const post of posts) {
+    for (const post of livePosts) {
       counts[post.mediaType] += 1;
     }
 
@@ -51,13 +77,13 @@ export function PortfolioGallery({ posts, source }: PortfolioGalleryProps) {
     return order
       .filter((key) => key === "ALL" || counts[key] > 0)
       .map((key) => ({ key, label: FILTER_LABELS[key], count: counts[key] }));
-  }, [posts]);
+  }, [livePosts]);
 
   const sortedPosts = useMemo(() => {
-    return [...posts].sort(
+    return [...livePosts].sort(
       (a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)
     );
-  }, [posts]);
+  }, [livePosts]);
 
   const filteredPosts = useMemo(() => {
     if (activeFilter === "ALL") return sortedPosts;
@@ -190,6 +216,10 @@ export function PortfolioGallery({ posts, source }: PortfolioGalleryProps) {
                     fill
                     loading="lazy"
                     unoptimized={previewUrl.startsWith("http")}
+                    referrerPolicy="no-referrer"
+                    onError={() => {
+                      void handleImageError();
+                    }}
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                     className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                   />

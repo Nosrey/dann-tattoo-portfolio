@@ -221,6 +221,7 @@ export function LightboxModal({
               alt={cleanCaption || `Trabajo de tatuaje de ${siteConfig.artist.brandName}`}
               fill
               unoptimized={(currentSlide.thumbnailUrl || currentSlide.mediaUrl).startsWith("http")}
+              referrerPolicy="no-referrer"
               sizes="(max-width: 1024px) 95vw, 60vw"
               className="object-contain"
               priority
